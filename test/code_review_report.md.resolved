@@ -1,0 +1,90 @@
+# Code Review Report: Chasing Heights Backend API
+
+The `chasingheights-BackEnd` project is a well-structured Node.js/Express API that utilizes MongoDB (Mongoose) for data storage. The application is built using modern ES modules and follows a standard MVC-like architecture.
+
+Here is a comprehensive review covering various aspects of the system, along with recommendations and areas for improvement.
+
+## 1. Project Structure & Architecture
+The project follows a standard and scalable directory structure:
+- **`src/app.js`**: Central application configuration (Express setup, middlewares, generic routes).
+- **`src/routes/`**: Clear separation of concern for route definitions.
+- **`src/controllers/`**: Controller functions cleanly separate business logic from route definitions.
+- **`src/models/`**: Comprehensive Mongoose schemas.
+- **`src/middlewares/`**: Excellent modularity for reusable request logic (auth, errors).
+- **`src/utils/`**: Helper methods like response formatters to maintain API consistency.
+
+> [!TIP]
+> The use of ES6 imports (`import/export`) keeps the backend aligned with modern JavaScript ecosystem standards.
+
+## 2. Authentication & Security
+The authentication system is robust and secure:
+- **Password Hashing**: `bcryptjs` is correctly used in the `User` model's `pre('save')` hook to salt and hash passwords.
+- **Data Privacy**: Setting `select: false` on the password field is an excellent best practice to prevent accidentally sending hashed passwords to the client.
+- **JWT Implementation**: The `getSignedJwtToken` method generates standard JWTs. 
+- **Session Management**: `authMiddleware` supports token extraction both from the `Authorization: Bearer` header and cookies, which provides flexibility for frontend implementations (cookie-based or token-storage based).
+
+### Suggested Improvements:
+- **Security Middlewares**: Incorporate `helmet` (for setting HTTP security headers) and `express-rate-limit` (to prevent brute-forcing and DoS attacks, particularly on `/api/auth/login`).
+- **Input Validation**: Consider using an input validation library like `express-validator` or `zod` to validate incoming request bodies (like user registration) **before** hitting the controller and checking against the database. 
+
+## 3. Error Handling
+You've implemented a solid, centralized error handling strategy.
+- **`error.middleware.js`**: Catches errors from all routes and appropriately maps common Mongoose errors (e.g., `CastError` for invalid Object IDs, `11000` duplicate key errors) perfectly to readable HTTP status codes and messages.
+- The use of the `next(error)` pattern in your controllers smoothly defers exceptions to this centralized handler.
+
+> [!NOTE]
+> Wrap your async controller logic in a utility like `express-async-handler`. This would save you from needing to write `try { ... } catch(error) { next(error); }` blocks in every single controller method and result in cleaner code.
+
+## 4. Models and Data Design
+The implementations in `User.js` and `Trek.js` are well thought out.
+- **Trek Schema**: It nicely uses nested schemas (`sub-documents`) like `videoSchema`, `availableDateSchema`, etc., preventing excessive clutter. Passing `{ _id: false }` to the `videoSchema` is a great optimization to avoid redundant ObjectIds.
+
+## 5. Route Implementations & Feedback
+The `trek.routes.js` elegantly sets up RESTful patterns utilizing `router.route()`.
+
+### Missing Link - Admin Middleware:
+In `src/routes/trek.routes.js`, you have the following comment:
+```javascript
+// Protected routes (require user to be logged in)
+// In a full app, you would add an adminMiddleware here too
+router.use(authMiddleware);
+
+router.route('/')
+  .post(createTrek);
+```
+However, in `src/middlewares/authMiddleware.js`, you've actually already implemented an excellent `adminMiddleware`:
+```javascript
+export const adminMiddleware = (req, res, next) => {
+    if (req.user && req.user.role === 'admin') {
+        next();
+   ...
+```
+
+**Actionable Advice**: You should import `adminMiddleware` into your `trek.routes.js` and apply it to the `POST`, `PUT`, and `DELETE` routes so that standard users cannot maliciously mutate or delete trekking data:
+```javascript
+import authMiddleware, { adminMiddleware } from '../middlewares/authMiddleware.js';
+
+// ...
+router.route('/')
+  .post(authMiddleware, adminMiddleware, createTrek);
+
+router.route('/:id')
+  .put(authMiddleware, adminMiddleware, updateTrek)
+  .delete(authMiddleware, adminMiddleware, deleteTrek);
+```
+
+## 6. API Features (Pagination & Sorting)
+In `trek.controller.js` -> `getTreks`, there is basic filtering using request queries.
+```javascript
+const removeFields = ['select', 'sort', 'page', 'limit'];
+removeFields.forEach(param => delete filters[param]);
+```
+You are taking excellent precautionary steps to separate meta-queries from actual database filters.
+
+### Suggested Improvements:
+- Implement pagination and sorting using the stripped `sort`, `page`, and `limit` variables so APIs can be consumed smoothly by frontend data tables without fetching massive payloads.
+
+---
+
+### Overall Summary
+The codebase is very clean, readable, and employs industry best practices for a standard Express/Mongoose web API. Implementing input validation, API security layers (rate-limiting/Helmet), and finalizing the admin middleware integration will bring this project up to a production-ready baseline.

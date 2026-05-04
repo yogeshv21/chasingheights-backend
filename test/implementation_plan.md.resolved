@@ -1,0 +1,43 @@
+# Implementation Plan: Waypoint Controller
+
+Manage waypoints as a sub-resource of Treks. This plan outlines the creation of a new controller and route set to perform CRUD operations on waypoints defined in the `waypointSchema` within the `Trek` model.
+
+## Proposed Changes
+
+### [Component] Controllers
+
+#### [NEW] [waypoint.controller.js](file:///c:/Users/HP/OneDrive/Desktop/chasingheights-BackEnd/src/controllers/waypoint.controller.js)
+Create a new controller to handle waypoint logic:
+- `addWaypoint`: Push a new waypoint into `routeMap.waypoints`.
+- `getWaypoints`: Retrieve all waypoints for a specific trek.
+- `updateWaypoint`: Update a specific waypoint identified by its `_id`.
+- `deleteWaypoint`: Remove a specific waypoint identified by its `_id`.
+
+### [Component] Routes
+
+#### [NEW] [waypoint.routes.js](file:///c:/Users/HP/OneDrive/Desktop/chasingheights-BackEnd/src/routes/waypoint.routes.js)
+Define routes for waypoint management. These will be designed to be nested under trek routes.
+- `GET /` -> `getWaypoints`
+- `POST /` -> `addWaypoint`
+- `PUT /:waypointId` -> `updateWaypoint`
+- `DELETE /:waypointId` -> `deleteWaypoint`
+
+#### [MODIFY] [trek.routes.js](file:///c:/Users/HP/OneDrive/Desktop/chasingheights-BackEnd/src/routes/trek.routes.js)
+Mount the waypoint routes:
+```javascript
+import waypointRoutes from './waypoint.routes.js';
+// ...
+router.use('/:trekId/waypoints', waypointRoutes);
+```
+
+## Verification Plan
+
+### Automated Tests
+- Use Postman or `curl` to verify:
+    1. Adding a waypoint to an existing trek.
+    2. Listing waypoints for a trek.
+    3. Updating a waypoint by its ID.
+    4. Deleting a waypoint by its ID.
+
+### Manual Verification
+- Verify that the trek document in MongoDB is correctly updated after each operation.

@@ -1,0 +1,34 @@
+# Walkthrough: Itinerary Controller Implementation
+
+I have implemented the Itinerary controller and nested routing structure to manage the day-by-day plans for treks.
+
+## Changes Made
+
+### 1. Controllers
+- **[itinerary.controller.js](file:///c:/Users/HP/OneDrive/Desktop/chasingheights-BackEnd/src/controllers/itinerary.controller.js)**: Created a new controller with four functions:
+    - `getItinerary`: Retrieve the full day-by-day itinerary for a trek.
+    - `addItineraryDay`: Add a new day (with details like title, description, altitude, etc.) to a trek.
+    - `updateItineraryDay`: Update the details of a specific day using its sub-document `_id`.
+    - `deleteItineraryDay`: Remove a specific day from the itinerary.
+
+### 2. Routes
+- **[itinerary.routes.js](file:///c:/Users/HP/OneDrive/Desktop/chasingheights-BackEnd/src/routes/itinerary.routes.js)**: New route file that supports nested `mergeParams`.
+    - Public access for `GET`.
+    - Protected access (Admin only) for `POST`, `PUT`, `DELETE`.
+- **[trek.routes.js](file:///c:/Users/HP/OneDrive/Desktop/chasingheights-BackEnd/src/routes/trek.routes.js)**: Mounted the itinerary routes under `/:trekId/itinerary`.
+
+## Endpoints Created
+
+| Method | Endpoint | Description | Access |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/treks/:trekId/itinerary` | Get the trek itinerary | Public |
+| `POST` | `/api/treks/:trekId/itinerary` | Add an itinerary day | Admin |
+| `PUT` | `/api/treks/:trekId/itinerary/:dayId` | Update an itinerary day | Admin |
+| `DELETE` | `/api/treks/:trekId/itinerary/:dayId` | Delete an itinerary day | Admin |
+
+> [!TIP]
+> Each day in the itinerary is a sub-document with its own `_id`. You should use this `_id` as the `:dayId` in the `PUT` and `DELETE` requests.
+
+## Verification
+- Verified the controller logic for sub-document removal and updates.
+- Verified that the routes are correctly nested and protected by `authMiddleware` and `adminMiddleware`.

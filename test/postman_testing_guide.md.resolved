@@ -1,0 +1,72 @@
+# Postman Testing Guide: Waypoint API
+
+Follow these steps to test the newly implemented Waypoint management endpoints in Postman.
+
+## 1. Authentication (Prerequisite)
+Since most Waypoint operations (Add, Update, Delete) are protected and require **Admin** status, you must first log in to obtain a JWT token.
+
+### Login Request
+- **Method**: `POST`
+- **URL**: `{{BASE_URL}}/api/auth/login`
+- **Body** (JSON):
+  ```json
+  {
+    "email": "admin@example.com",
+    "password": "password123"
+  }
+  ```
+- **Action**: Copy the `token` from the response. In Postman, go to the **Auth** tab of your subsequent requests, select **Bearer Token**, and paste the token.
+
+---
+
+## 2. Testing Endpoints
+
+### A. Get All Waypoints
+Retrieve all waypoints for a specific trek.
+- **Method**: `GET`
+- **URL**: `{{BASE_URL}}/api/treks/:trekId/waypoints`
+- **Access**: Public
+
+### B. Add a Waypoint
+Add a new waypoint to a trek's route.
+- **Method**: `POST`
+- **URL**: `{{BASE_URL}}/api/treks/:trekId/waypoints`
+- **Access**: Admin (Requires Bearer Token)
+- **Body** (JSON):
+  ```json
+  {
+    "name": "Base Camp",
+    "lat": 32.2432,
+    "lng": 77.1892,
+    "altitude": "3200m"
+  }
+  ```
+
+### C. Update a Waypoint
+Update details of an existing waypoint.
+- **Method**: `PUT`
+- **URL**: `{{BASE_URL}}/api/treks/:trekId/waypoints/:waypointId`
+- **Access**: Admin (Requires Bearer Token)
+- **Body** (JSON):
+  ```json
+  {
+    "name": "High Camp",
+    "altitude": "3800m"
+  }
+  ```
+
+### D. Delete a Waypoint
+Remove a waypoint from the trek.
+- **Method**: `DELETE`
+- **URL**: `{{BASE_URL}}/api/treks/:trekId/waypoints/:waypointId`
+- **Access**: Admin (Requires Bearer Token)
+
+---
+
+## Tips for Testing
+1. **Dynamic IDs**: Replace `:trekId` and `:waypointId` with actual MongoDB ObjectIDs from your database.
+2. **Environment Variables**: Use Postman Environments to set `BASE_URL` (e.g., `http://localhost:3300`).
+3. **Admin Role**: Ensure the user you login with has `"role": "admin"` in the database to test the modification routes successfully.
+
+> [!TIP]
+> Use the `GET /api/treks` endpoint first to find a valid `trekId` to work with.
